@@ -1,0 +1,45 @@
+#!/bin/bash
+# pkgbuild runs this as root after the payload is in
+# /Library/Application Support/GreylineHub.
+# The screen saver must land in the console user's home, not /Library/Screen Savers.
+
+set -u
+
+SUPPORT="/Library/Application Support/GreylineHub"
+
+if [ ! -x "$SUPPORT/install-user.sh" ]; then
+  echo "Missing $SUPPORT/install-user.sh" >&2
+  exit 1
+fi
+
+chmod -R a+rX "$SUPPORT"
+find "$SUPPORT" -type d -exec chmod a+rx {} \;
+
+# A root-owned copy here used to be the one macOS loaded, hiding newer builds.
+rm -rf "/Library/Screen Savers/GreylineHub.saver"
+
+CONSOLE_USER="$(stat -f '%Su' /dev/console 2>/dev/null || true)"
+if [ -z "$CONSOLE_USER" ] || [ "$CONSOLE_USER" = "root" ] || [ "$CONSOLE_USER" = "loginwindow" ]; then
+  echo "No console user is logged in."
+  echo "Files are in $SUPPORT."
+  echo "After you log in, run:"
+  echo "  $SUPPORT/install-user.sh \"\$HOME\""
+  exit 0
+fi
+
+CONSOLE_UID="$(id -u "$CONSOLE_USER")"
+USER_HOME="$(dscl . -read "/Users/${CONSOLE_USER}" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"
+if [ -z "$USER_HOME" ] || [ ! -d "$USER_HOME" ]; then
+  echo "Could not find the home directory for ${CONSOLE_USER}." >&2
+  exit 1
+fi
+
+echo "Installing Greyline Hub for ${CONSOLE_USER} (${USER_HOME})"
+launchctl asuser "$CONSOLE_UID" sudo -u "$CONSOLE_USER" /bin/bash "$SUPPORT/install-user.sh" "$SUPPORT" "$USER_HOME"
+status=$?
+if [ "$status" -ne 0 ]; then
+  echo "Per-user install failed with status ${status}." >&2
+  exit "$status"
+fi
+
+exit 0

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Greyline Hub</title>
+</head>
+<body>
+<h1>Greyline Hub</h1>
+<p>This installs Greyline Hub for the account that is logged in at the console.</p>
+<ul>
+<li>The screen saver goes to that account’s <code>~/Library/Screen Savers</code> folder. A copy in <code>/Library/Screen Savers</code> is removed, because macOS would keep loading that older one.</li>
+<li>The GL menu-bar app goes to <code>~/Applications/Greyline Hub.app</code>.</li>
+<li>The Python server is started with a LaunchAgent for that account. Python 3.9 or newer is required (Homebrew, then <code>/usr/bin/python3</code>).</li>
+</ul>
+<p>Settings are changed in the GL menu, or at <code>http://127.0.0.1:8754/config/</code> after the server is running.</p>
+</body>
+</html>

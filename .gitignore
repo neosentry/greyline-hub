@@ -6,4 +6,5 @@ config.json
 var/
 .DS_Store
 clients/macos/build/
+clients/macos/dist-pkg/
 *.saver

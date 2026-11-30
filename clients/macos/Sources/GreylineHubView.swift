@@ -493,9 +493,8 @@ final class GreylineHubView: ScreenSaverView, WKNavigationDelegate {
     override var hasConfigureSheet: Bool { true }
 
     override var configureSheet: NSWindow? {
-        if sheet == nil { sheet = buildSheet() }
-        let current = loadConfig()
-        webkitCheckbox?.state = current.renderer == "webkit" ? .on : .off
+        sheet = buildSheet()
+        webkitCheckbox?.state = loadConfig().renderer == "webkit" ? .on : .off
         return sheet
     }
 
@@ -1163,9 +1162,21 @@ final class GreylineHubView: ScreenSaverView, WKNavigationDelegate {
         return out
     }
 
+    private func menuBarAppURL() -> URL? {
+        for home in realHomeDirectories() {
+            let app = home.appendingPathComponent("Applications/Greyline Hub.app", isDirectory: true)
+            if FileManager.default.fileExists(atPath: app.path) {
+                return app
+            }
+        }
+        return nil
+    }
+
     private func buildSheet() -> NSWindow {
+        let installed = menuBarAppURL() != nil
+        let height: CGFloat = installed ? 250 : 320
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 520, height: 210),
+            contentRect: NSRect(x: 0, y: 0, width: 520, height: height),
             styleMask: [.titled],
             backing: .buffered,
             defer: true
@@ -1173,26 +1184,52 @@ final class GreylineHubView: ScreenSaverView, WKNavigationDelegate {
         window.title = "Greyline Hub"
         guard let content = window.contentView else { return window }
 
-        let note = NSTextField(wrappingLabelWithString: "Station, panels, presets, and publish folders are set in the configuration app, not here. Open the Greyline Hub menu-bar app, or http://127.0.0.1:8754/config/ on this Mac. Screen Saver options often will not reopen until System Settings is quit.")
-        note.frame = NSRect(x: 20, y: 88, width: 480, height: 88)
+        let message = installed
+            ? "Settings are in the GL menu-bar app. It is installed at ~/Applications/Greyline Hub.app. Look for GL at the top of the screen. That app changes the station, the panels, and the server."
+            : "The GL menu-bar app is not installed on this Mac. It would be at ~/Applications/Greyline Hub.app. From your Greyline Hub folder, run clients/macos/build-menu.sh. The local server must be running. Then Open config in browser goes to http://127.0.0.1:8754/config/."
+        let note = NSTextField(wrappingLabelWithString: message)
+        note.frame = NSRect(x: 20, y: installed ? 108 : 128, width: 480, height: installed ? 120 : 170)
         note.textColor = .labelColor
         content.addSubview(note)
 
         let webkit = NSButton(checkboxWithTitle: "Use WebKit. Leave this off — that view goes blank on macOS 26 and 27.", target: nil, action: nil)
-        webkit.frame = NSRect(x: 18, y: 56, width: 480, height: 22)
+        webkit.frame = NSRect(x: 18, y: 56, width: 300, height: 44)
         content.addSubview(webkit)
         webkitCheckbox = webkit
 
-        let cancel = NSButton(title: "Cancel", target: self, action: #selector(cancelSheet))
-        cancel.frame = NSRect(x: 310, y: 16, width: 90, height: 28)
-        cancel.bezelStyle = .rounded
-        content.addSubview(cancel)
-        let save = NSButton(title: "Save", target: self, action: #selector(saveSheet))
-        save.frame = NSRect(x: 408, y: 16, width: 90, height: 28)
-        save.bezelStyle = .rounded
-        save.keyEquivalent = "\r"
-        content.addSubview(save)
+        if installed {
+            let open = NSButton(title: "Open Greyline Hub", target: self, action: #selector(openMenuApp))
+            open.frame = NSRect(x: 20, y: 16, width: 180, height: 28)
+            open.bezelStyle = .rounded
+            content.addSubview(open)
+        } else {
+            let open = NSButton(title: "Open config in browser", target: self, action: #selector(openConfigInBrowser))
+            open.frame = NSRect(x: 20, y: 16, width: 200, height: 28)
+            open.bezelStyle = .rounded
+            content.addSubview(open)
+        }
+
+        let close = NSButton(title: "Close", target: self, action: #selector(saveSheet))
+        close.frame = NSRect(x: 408, y: 16, width: 90, height: 28)
+        close.bezelStyle = .rounded
+        close.keyEquivalent = "\r"
+        content.addSubview(close)
         return window
+    }
+
+    @objc private func openMenuApp() {
+        guard let url = menuBarAppURL() else {
+            log("GL menu-bar app was not at ~/Applications/Greyline Hub.app")
+            return
+        }
+        let opened = NSWorkspace.shared.open(url)
+        log("open GL menu app \(url.path) opened=\(opened)")
+    }
+
+    @objc private func openConfigInBrowser() {
+        guard let url = URL(string: "http://127.0.0.1:8754/config/") else { return }
+        let opened = NSWorkspace.shared.open(url)
+        log("open config in browser opened=\(opened)")
     }
 
     @objc private func cancelSheet() { endSheet() }

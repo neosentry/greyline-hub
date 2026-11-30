@@ -9,7 +9,7 @@ import Darwin
 /// weather, bands, and spots with Core Graphics.
 
 final class NativeDashboard {
-    var version = "0.2.0 (10)"
+    var version = "0.2.0 (11)"
     private var mapOnly = false
     private var preset = "shack"
     private var chartImages: [String: NSImage] = [:]

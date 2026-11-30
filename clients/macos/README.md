@@ -62,15 +62,16 @@ blank.
 
 Open System Settings → Wallpaper → Screen Saver (on macOS 26 and 27 the
 screen saver list lives inside Wallpaper) and choose Greyline Hub. This build
-is version 0.2.0 (bundle version 10). The footer on screen says `Greyline Hub 0.2.0 (10) · native`. `./build.sh` needs Xcode or the Command
+is version 0.2.0 (bundle version 11). The footer on screen says `Greyline Hub 0.2.0 (11) · native`. `./build.sh` needs Xcode or the Command
 Line Tools. The deployment target is macOS 14, so the same binary runs on
 Sonoma and later.
 
-Screen Saver options are only the WebKit checkbox, plus a note. Station,
-panels, presets, filters, the port, and publish folders are edited at
-`http://127.0.0.1:8754/config/` (use the port in `config.json` if you changed
-it). Options often will not reopen until System Settings is quit. That is a
-macOS 26 bug in the screen saver UI.
+Screen Saver options name the GL menu-bar app at `~/Applications/Greyline Hub.app`.
+If that app is installed, the sheet has Open Greyline Hub. If it is not, the
+sheet says so, shows `clients/macos/build-menu.sh`, and has Open config in
+browser for `http://127.0.0.1:8754/config/` (the local server must be running).
+Close is the only way out. Options often will not reopen until System Settings
+is quit. That is a macOS 26 bug in the screen saver UI.
 
 ## Menu-bar app
 
@@ -106,7 +107,7 @@ the current time. The published JSON supplies the station, space weather
 If that file is missing, the clocks, the Florida station, and the greyline
 still draw, and the footer says the site was not found.
 
-The footer should read `Greyline Hub 0.2.0 (10) · native`. If it does not, the
+The footer should read `Greyline Hub 0.2.0 (11) · native`. If it does not, the
 running host is still an older bundle. Check `/Library/Screen Savers` as well
 as your home folder: macOS loads the system-wide saver first. `legacyScreenSaver`
 keeps the previous binary mapped until that process exits. Quit System Settings

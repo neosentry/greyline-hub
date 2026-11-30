@@ -1,0 +1,22 @@
+name: deb
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Debian package
+        run: clients/linux/package-deb.sh
+      - name: Lint the package
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lintian
+          lintian --no-tag-display-limit clients/linux/deb-out/greyline-hub_*_all.deb || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: greyline-hub-deb
+          path: clients/linux/deb-out/*.deb

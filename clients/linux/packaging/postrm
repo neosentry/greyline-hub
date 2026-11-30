@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+remove|purge)
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl --global disable greyline-hub.service greyline-hub-idle.service >/dev/null 2>&1 || true
+    fi
+    echo "Greyline Hub left each account's ~/.config/greyline-hub in place."
+    ;;
+esac
+
+exit 0

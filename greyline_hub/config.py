@@ -15,7 +15,7 @@ import re
 from pathlib import Path
 
 from greyline_hub.maidenhead import GridError, format_grid, grid_to_latlon, latlon_to_grid
-from greyline_hub.paths import ROOT
+from greyline_hub.paths import ROOT, user_config_path
 
 PANEL_IDS = (
     "clock",
@@ -548,7 +548,7 @@ def discover_config(explicit: str | None = None) -> tuple[dict, Path, bool]:
         if not path.is_file():
             raise ConfigError(f"GREYLINE_CONFIG does not exist: {path}")
         return load_config(path)
-    for candidate in (Path.cwd() / "config.json", ROOT / "config.json"):
+    for candidate in (Path.cwd() / "config.json", user_config_path(), ROOT / "config.json"):
         if candidate.is_file():
             return load_config(candidate)
     example = ROOT / "config.example.json"

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="24" fill="#05070d"/>
+  <circle cx="64" cy="64" r="36" fill="none" stroke="#223552" stroke-width="4"/>
+  <path d="M28 70c12-18 28-22 36-8 8 14 24 10 36-16" fill="none" stroke="#f5c56a" stroke-width="4" stroke-linecap="round"/>
+  <text x="64" y="112" text-anchor="middle" fill="#9fd3ff" font-family="sans-serif" font-size="22" font-weight="700">GL</text>
+</svg>

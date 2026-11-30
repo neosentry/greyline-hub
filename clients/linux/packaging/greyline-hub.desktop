@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Greyline Hub
+Comment=Amateur radio dashboard and idle screen
+Exec=/usr/bin/greyline-hub tray
+Icon=greyline-hub
+Terminal=false
+Type=Application
+Categories=Utility;HamRadio;
+StartupNotify=false

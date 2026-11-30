@@ -7,4 +7,5 @@ var/
 .DS_Store
 clients/macos/build/
 clients/macos/dist-pkg/
+clients/linux/deb-out/
 *.saver

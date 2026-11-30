@@ -1,0 +1,3 @@
+#!/bin/sh
+# X11 only. GNOME on Wayland uses greyline-hub-idle.service instead.
+exec /usr/bin/greyline-hub kiosk --exit-on-input "$@"

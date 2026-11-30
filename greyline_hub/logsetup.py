@@ -1,9 +1,11 @@
 """Server log files.
 
 macOS writes ~/Library/Logs/GreylineHub.log through a rotating handler.
-Linux stays on stderr, which systemd user units send to journald, unless
-logging.file names a path. The LaunchAgent's stdout/stderr file is only for
-crashes; it is trimmed on startup because launchd appends without a limit.
+Windows writes %LOCALAPPDATA%\\GreylineHub\\Logs\\GreylineHub.log the same way
+(about 1 MB, three backups). Linux stays on stderr, which systemd user units
+send to journald, unless logging.file names a path. The LaunchAgent's
+stdout/stderr file is only for crashes; it is trimmed on startup because
+launchd appends without a limit.
 """
 
 from __future__ import annotations
@@ -11,9 +13,10 @@ from __future__ import annotations
 import logging
 import os
 import stat
-import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+
+from greyline_hub.paths import default_log_file
 
 DEFAULT_MAX_BYTES = 1_048_576
 DEFAULT_BACKUPS = 3
@@ -28,9 +31,7 @@ def resolved_log_path(cfg: dict) -> Path | None:
     text = str(raw or "").strip()
     if text:
         return Path(text).expanduser()
-    if sys.platform == "darwin":
-        return Path.home() / "Library" / "Logs" / "GreylineHub.log"
-    return None
+    return default_log_file()
 
 
 def trim_stdio_logs(limit: int = STDERR_LIMIT) -> None:

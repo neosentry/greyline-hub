@@ -14,11 +14,17 @@ class LoggingConfigTests(unittest.TestCase):
         self.assertEqual(cfg["logging"]["max_bytes"], 1_048_576)
         self.assertEqual(cfg["logging"]["backups"], 3)
         self.assertEqual(cfg["logging"]["file"], "")
-        with mock.patch("greyline_hub.logsetup.sys.platform", "linux"):
+        with mock.patch("greyline_hub.paths.sys.platform", "linux"):
             self.assertIsNone(resolved_log_path(cfg))
-        with mock.patch("greyline_hub.logsetup.sys.platform", "darwin"):
+        with mock.patch("greyline_hub.paths.sys.platform", "darwin"):
             path = resolved_log_path(cfg)
             self.assertTrue(str(path).endswith("Library/Logs/GreylineHub.log"))
+        local = r"C:\Users\radio\AppData\Local"
+        with mock.patch("greyline_hub.paths.sys.platform", "win32"), mock.patch.dict(
+            os.environ, {"LOCALAPPDATA": local}, clear=False
+        ):
+            path = resolved_log_path(cfg)
+            self.assertEqual(path, Path(local) / "GreylineHub" / "Logs" / "GreylineHub.log")
 
     def test_explicit_file_and_rejection(self):
         cfg = prepare({"logging": {"file": "/tmp/greyline-hub.log", "max_bytes": 65536, "backups": 1}})

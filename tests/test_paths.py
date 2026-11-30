@@ -3,6 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from unittest import mock
+
 from greyline_hub.paths import system_install, user_config_path, user_state_dir
 
 
@@ -21,3 +23,15 @@ class InstallPathTests(unittest.TestCase):
             finally:
                 os.environ.clear()
                 os.environ.update(env)
+
+    def test_windows_appdata_paths(self):
+        env = {
+            "APPDATA": r"C:\Users\radio\AppData\Roaming",
+            "LOCALAPPDATA": r"C:\Users\radio\AppData\Local",
+        }
+        with mock.patch("greyline_hub.paths.sys.platform", "win32"), mock.patch.dict(os.environ, env, clear=False):
+            self.assertEqual(user_config_path(), Path(env["APPDATA"]) / "GreylineHub" / "config.json")
+            self.assertEqual(user_state_dir(), Path(env["LOCALAPPDATA"]) / "GreylineHub" / "state")
+            install = Path(env["LOCALAPPDATA"]) / "GreylineHub" / "app"
+            self.assertTrue(system_install(install))
+            self.assertFalse(system_install(Path(env["LOCALAPPDATA"]) / "OtherApp"))

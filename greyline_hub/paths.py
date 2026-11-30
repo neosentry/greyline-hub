@@ -59,9 +59,14 @@ def default_log_file() -> Path | None:
     return None
 
 
+def _install_key(path: Path | str) -> str:
+    """Compare install roots even when the host separator is not the path's."""
+    return os.path.normcase(os.path.normpath(str(path))).replace("\\", "/")
+
+
 def system_install(root: Path | None = None) -> bool:
-    text = os.path.normcase(os.path.normpath(str(root or ROOT)))
+    text = _install_key(root or ROOT)
     if sys.platform == "win32":
-        local = os.path.normcase(os.path.normpath(str(windows_local_root())))
-        return text == local or text.startswith(local + os.sep)
+        local = _install_key(windows_local_root())
+        return text == local or text.startswith(local + "/")
     return text == "/usr/lib/greyline-hub" or text.startswith("/usr/lib/greyline-hub/") or text == "/opt/greyline-hub" or text.startswith("/opt/greyline-hub/")

@@ -1,0 +1,37 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+configure)
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl --global enable greyline-hub.service greyline-hub-idle.service >/dev/null 2>&1 || true
+    fi
+    cat <<'EOF'
+Greyline Hub is installed for every account at the next login
+(systemctl --global enable).
+
+This session still needs:
+
+    systemctl --user daemon-reload
+    systemctl --user enable --now greyline-hub.service greyline-hub-idle.service
+
+If a git clone already installed the same unit names under
+~/.config/systemd/user, those files hide the packaged units. Disable them
+and delete the copies, then enable the packaged ones:
+
+    systemctl --user disable --now greyline-hub.service greyline-hub-idle.service
+    rm -f ~/.config/systemd/user/greyline-hub.service \
+          ~/.config/systemd/user/greyline-hub-idle.service \
+          ~/.config/systemd/user/default.target.wants/greyline-hub.service \
+          ~/.config/systemd/user/graphical-session.target.wants/greyline-hub-idle.service \
+          ~/.config/autostart/greyline-hub-tray.desktop
+    systemctl --user daemon-reload
+    systemctl --user enable --now greyline-hub.service greyline-hub-idle.service
+
+Configuration is created in ~/.config/greyline-hub the first time the
+server starts. This package does not write into home directories.
+EOF
+    ;;
+esac
+
+exit 0

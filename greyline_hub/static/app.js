@@ -169,18 +169,84 @@ function daylightName(elev) {
   return elev > 6 ? "day" : "night";
 }
 
+function panelOn(panels, id) {
+  if (panels.has(id)) return true;
+  const charts = ["summary", "sdo", "kp_chart", "xray_chart", "sfi_chart", "wind_chart", "ssn_chart"];
+  return charts.indexOf(id) >= 0 && panels.has("space_weather");
+}
+
 function render() {
   const page = currentPage();
   const panels = panelsOf(page);
   renderHeader(page, panels);
-  renderSide(page, panels);
+  if (side) renderSide(page, panels);
+  renderSummary(panels);
+  renderBands(page, panels);
   renderDx(page, panels);
-  renderLegend(page, panels);
+  if (legend) renderLegend(page, panels);
   renderStatusline();
-  columns.classList.toggle("no-map", !panels.has("map"));
-  columns.classList.toggle("no-side", side.hidden);
+  renderCharts();
+  document.querySelectorAll("[data-panel]").forEach((node) => {
+    node.hidden = !panelOn(panels, node.getAttribute("data-panel"));
+  });
+  if (columns) {
+    columns.classList.toggle("no-map", !panels.has("map"));
+    columns.classList.toggle("no-side", !side || side.hidden);
+  }
   applyDrift(page);
   drawMap(true);
+}
+
+function renderSummary(panels) {
+  const node = document.getElementById("summary");
+  if (!node) return;
+  const wx = (status && status.space_weather) || {};
+  const fields = [
+    ["Kp", wx.kp],
+    ["X-RAY", wx.xray],
+    ["SFI", wx.sfi],
+    ["SSN", wx.ssn],
+    ["WIND", wx.solar_wind],
+    ["DENS", wx.density],
+    ["Bz", wx.bz],
+  ];
+  clear(node);
+  fields.forEach(([label, field]) => {
+    const cell = el("div", "summary-cell");
+    const value = !field || field.value == null || field.value === "" ? "–" : String(field.value);
+    cell.append(el("div", "lbl", label), el("div", "val", value));
+    node.append(cell);
+  });
+}
+
+function assetURL(path) {
+  if (!path) return "";
+  const base = statusURL.replace(/data\/status\.json.*$/, "");
+  const bust = status && status.server_time ? "?t=" + encodeURIComponent(status.server_time) : "";
+  return base + path + bust;
+}
+
+function renderCharts() {
+  const charts = (status && status.space_weather && status.space_weather.charts) || {};
+  const pairs = [
+    ["chart-kp", charts.kp],
+    ["chart-xray", charts.xray],
+    ["chart-sfi", charts.sfi],
+    ["chart-ssn", charts.ssn],
+    ["chart-wind", charts.wind],
+    ["sdo", charts.sdo],
+  ];
+  pairs.forEach(([id, path]) => {
+    const img = document.getElementById(id);
+    if (!img || !path) return;
+    const next = assetURL(path);
+    if (img.getAttribute("src") !== next) img.setAttribute("src", next);
+  });
+  const caption = document.getElementById("sdo-caption");
+  if (caption) {
+    const at = status && status.space_weather && status.space_weather.sdo_at;
+    caption.textContent = at && String(at).length >= 16 ? "live  " + String(at).slice(11, 16) + " UTC" : "";
+  }
 }
 
 function renderHeader(page, panels) {
@@ -255,6 +321,7 @@ function tick() {
 }
 
 function renderSide(page, panels) {
+  if (!side) return;
   clear(side);
   if (panels.has("space_weather")) side.append(renderWeather());
   if (panels.has("bands")) side.append(renderBands(page));
@@ -344,6 +411,12 @@ function renderBands(page) {
       wrap.append(chip);
     });
     panel.append(wrap);
+  }
+  const host = document.getElementById("bands");
+  if (host) {
+    clear(host);
+    while (panel.firstChild) host.appendChild(panel.firstChild);
+    return host;
   }
   return panel;
 }
@@ -653,8 +726,40 @@ function drawSun(ctx, width, height, view) {
   ctx.stroke();
 }
 
+function greatCircle(lat1, lon1, lat2, lon2, steps) {
+  const rad = Math.PI / 180;
+  const p1 = [Math.cos(lat1 * rad) * Math.cos(lon1 * rad), Math.cos(lat1 * rad) * Math.sin(lon1 * rad), Math.sin(lat1 * rad)];
+  const p2 = [Math.cos(lat2 * rad) * Math.cos(lon2 * rad), Math.cos(lat2 * rad) * Math.sin(lon2 * rad), Math.sin(lat2 * rad)];
+  const points = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const v = p1.map((value, index) => value * (1 - t) + p2[index] * t);
+    const mag = Math.hypot(v[0], v[1], v[2]) || 1;
+    const lat = (Math.asin(v[2] / mag) * 180) / Math.PI;
+    const lon = (Math.atan2(v[1], v[0]) * 180) / Math.PI;
+    points.push([lon, lat]);
+  }
+  return points;
+}
+
 function drawSpots(ctx, width, height, page) {
   const items = (status && status.spots && status.spots.items) || [];
+  const station = status && status.station;
+  if (station && station.lat != null) {
+    ctx.strokeStyle = "rgba(245, 197, 106, 0.55)";
+    ctx.lineWidth = 1;
+    items.slice(0, 12).forEach((spot) => {
+      if (spot.lat == null || spot.lon == null) return;
+      const path = greatCircle(station.lat, station.lon, spot.lat, spot.lon, 24);
+      ctx.beginPath();
+      path.forEach((point, index) => {
+        const xy = project(point[0], point[1], width, height);
+        if (index === 0) ctx.moveTo(xy[0], xy[1]);
+        else ctx.lineTo(xy[0], xy[1]);
+      });
+      ctx.stroke();
+    });
+  }
   items.forEach((spot) => {
     if (spot.lat == null || spot.lon == null) return;
     const xy = project(spot.lon, spot.lat, width, height);

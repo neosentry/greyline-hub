@@ -15,9 +15,22 @@ import re
 from pathlib import Path
 
 from greyline_hub.maidenhead import GridError, format_grid, grid_to_latlon, latlon_to_grid
-from greyline_hub.paths import ROOT
+from greyline_hub.paths import ROOT, user_config_path
 
-PANEL_IDS = ("clock", "map", "space_weather", "bands", "dx_spots")
+PANEL_IDS = (
+    "clock",
+    "map",
+    "summary",
+    "sdo",
+    "kp_chart",
+    "xray_chart",
+    "sfi_chart",
+    "wind_chart",
+    "ssn_chart",
+    "space_weather",
+    "bands",
+    "dx_spots",
+)
 _SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 
 
@@ -71,7 +84,10 @@ DEFAULTS: dict = {
             "main",
             "Shack",
             "",
-            ["clock", "map", "space_weather", "bands", "dx_spots"],
+            [
+                "clock", "map", "summary", "sdo", "kp_chart", "xray_chart", "sfi_chart",
+                "wind_chart", "ssn_chart", "bands", "dx_spots",
+            ],
         ),
         _page(
             "map",
@@ -111,6 +127,11 @@ DEFAULTS: dict = {
         "display": "",
         "renderer": "auto",
         "page": "/",
+    },
+    "logging": {
+        "file": "",
+        "max_bytes": 1_048_576,
+        "backups": 3,
     },
 }
 
@@ -392,6 +413,29 @@ def _normalize_dx_filter(cfg: dict) -> None:
     }
 
 
+def _normalize_logging(cfg: dict) -> None:
+    raw = cfg.get("logging") or {}
+    if not isinstance(raw, dict):
+        raise ConfigError("logging must be an object")
+    file_value = raw.get("file", "")
+    if file_value is False or (isinstance(file_value, str) and file_value.strip().lower() in {"none", "-"}):
+        file_text = "none"
+    else:
+        file_text = str(file_value or "").strip()
+        if file_text and not Path(file_text).expanduser().is_absolute():
+            raise ConfigError("logging.file must be an absolute path, empty, or none")
+    try:
+        max_bytes = int(raw.get("max_bytes", 1_048_576))
+        backups = int(raw.get("backups", 3))
+    except (TypeError, ValueError) as exc:
+        raise ConfigError("logging.max_bytes and logging.backups must be numbers") from exc
+    if not 65_536 <= max_bytes <= 50_000_000:
+        raise ConfigError("logging.max_bytes must be from 65536 to 50000000")
+    if not 0 <= backups <= 20:
+        raise ConfigError("logging.backups must be from 0 to 20")
+    cfg["logging"] = {"file": file_text, "max_bytes": max_bytes, "backups": backups}
+
+
 def _normalize_linux(cfg: dict) -> None:
     raw = cfg.get("linux") or {}
     if not isinstance(raw, dict):
@@ -450,6 +494,7 @@ def prepare(raw: dict) -> dict:
     _normalize_dx_filter(cfg)
     _normalize_config_api(cfg)
     _normalize_linux(cfg)
+    _normalize_logging(cfg)
     if has_layout:
         from greyline_hub.layout import apply_layout
 
@@ -503,7 +548,7 @@ def discover_config(explicit: str | None = None) -> tuple[dict, Path, bool]:
         if not path.is_file():
             raise ConfigError(f"GREYLINE_CONFIG does not exist: {path}")
         return load_config(path)
-    for candidate in (Path.cwd() / "config.json", ROOT / "config.json"):
+    for candidate in (Path.cwd() / "config.json", user_config_path(), ROOT / "config.json"):
         if candidate.is_file():
             return load_config(candidate)
     example = ROOT / "config.example.json"

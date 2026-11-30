@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import argparse
 import logging
+import shutil
 import sys
+from pathlib import Path
 
 from greyline_hub import __version__
-from greyline_hub.config import ConfigError, discover_config
+from greyline_hub.config import ConfigError, discover_config, load_config
 from greyline_hub.hub import Service, run_check
+from greyline_hub.paths import user_config_path
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -51,6 +54,15 @@ def apply_overrides(cfg: dict, args: argparse.Namespace) -> dict:
     return cfg
 
 
+def materialize_user_config(example: Path) -> Path:
+    """Copy the example into ~/.config/greyline-hub on first run. Not used by postinst."""
+    dest = user_config_path()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if not dest.is_file():
+        shutil.copyfile(example, dest)
+    return dest
+
+
 def main(argv: list[str] | None = None) -> int:
     raw = list(sys.argv[1:] if argv is None else argv)
     if raw and raw[0] in {"idle", "kiosk", "tray"}:
@@ -75,6 +87,14 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigError as exc:
         print(f"greyline-hub: {exc}", file=sys.stderr)
         return 2
+    from greyline_hub.logsetup import configure_logging
+
+    if used_example and not args.config and not (Path.cwd() / "config.json").is_file():
+        created = materialize_user_config(Path(path))
+        cfg, path, used_example = load_config(created)
+    log_path = configure_logging(cfg)
+    if log_path is not None:
+        logging.getLogger("greyline").info("log file %s", log_path)
     if used_example and not args.check:
         logging.getLogger("greyline").warning(
             "using %s — copy it to config.json to keep local edits",

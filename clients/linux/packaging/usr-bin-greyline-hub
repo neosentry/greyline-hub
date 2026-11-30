@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""System launcher. The package lives in /usr/lib/greyline-hub."""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/greyline-hub")
+if not (Path("/usr/lib/greyline-hub") / "greyline_hub").is_dir():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from greyline_hub.cli import main
+
+if __name__ == "__main__":
+    raise SystemExit(main())

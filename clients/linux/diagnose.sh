@@ -102,5 +102,10 @@ systemctl --user --no-pager --full status greyline-hub.service 2>&1 | head -n 20
 echo
 systemctl --user --no-pager --full status greyline-hub-idle.service 2>&1 | head -n 20 || true
 
+section "journal"
+journalctl --user --disk-usage 2>&1 || true
+echo "journald caps the user journal (SystemMaxUse and RuntimeMaxUse in journald.conf)."
+echo "Greyline Hub does not write a log file on Linux unless logging.file is set in config.json."
+
 section "what to send"
 echo "Paste this whole output if the dashboard does not appear after the idle time."

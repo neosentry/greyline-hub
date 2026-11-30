@@ -62,11 +62,24 @@ def render_dashboard(page: dict, depth: int) -> str:
 <div id="stage">
   <div id="banner" hidden></div>
   <header id="top"></header>
-  <div id="columns">
-    <section id="map-panel"><canvas id="map"></canvas><div id="legend"></div></section>
-    <aside id="side"></aside>
+  <div id="board">
+    <div id="map-col">
+      <section id="map-panel" data-panel="map"><canvas id="map"></canvas><div id="legend"></div></section>
+      <section id="summary" data-panel="summary"></section>
+    </div>
+    <div id="quad">
+      <figure class="chart sdo-card" data-panel="sdo"><div class="chart-head"><span class="chart-title">SDO HMI CONTINUUM</span><span class="chart-value" id="sdo-caption"></span></div><img id="sdo" alt="SDO HMI continuum"></figure>
+      <figure class="chart" data-panel="kp_chart"><img id="chart-kp" alt="Kp"></figure>
+      <figure class="chart" data-panel="xray_chart"><img id="chart-xray" alt="X-ray"></figure>
+      <figure class="chart" data-panel="sfi_chart"><img id="chart-sfi" alt="Solar flux"></figure>
+    </div>
   </div>
-  <section id="dx"></section>
+  <div id="bottom">
+    <figure class="chart" data-panel="wind_chart"><img id="chart-wind" alt="Solar wind"></figure>
+    <figure class="chart" data-panel="ssn_chart"><img id="chart-ssn" alt="Sunspot number"></figure>
+    <section id="bands" data-panel="bands"></section>
+    <section id="dx" data-panel="dx_spots"></section>
+  </div>
   <footer id="statusline"></footer>
 </div>
 <script src="{prefix}assets/app.js"></script>
@@ -185,7 +198,7 @@ class Site:
 
                 logging.getLogger("greyline").error("skipping publish to %s: %s", directory, exc)
 
-    def write_status(self, status: dict, layout: dict | None = None) -> None:
+    def write_status(self, status: dict, layout: dict | None = None, files: dict[str, bytes] | None = None) -> None:
         body = json.dumps(status, separators=(",", ":")).encode("utf-8")
         health = json.dumps(
             {"ok": True, "service": "greyline-hub", "time": status.get("server_time")}
@@ -197,6 +210,8 @@ class Site:
                 if layout_body is not None:
                     _atomic_write(root / "data" / "layout.json", layout_body)
                 _atomic_write(root / "health.json", health)
+                for relative, payload in (files or {}).items():
+                    _atomic_write(root / relative, payload)
             except OSError as exc:
                 import logging
 

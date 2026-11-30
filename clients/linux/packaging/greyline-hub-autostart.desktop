@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Greyline Hub
+Comment=Menu launcher for the amateur radio dashboard
+Exec=/usr/bin/greyline-hub tray --autostart
+Icon=greyline-hub
+Terminal=false
+Type=Application
+Categories=Utility;
+X-GNOME-Autostart-enabled=true
+NoDisplay=true

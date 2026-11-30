@@ -70,7 +70,9 @@ UID_NUM="$(id -u)"
 DOMAIN="gui/${UID_NUM}"
 TARGET="${DOMAIN}/${LABEL}"
 AGENTS="${HOME}/Library/LaunchAgents"
-LOG="${HOME}/Library/Logs/GreylineHub.log"
+LOG_DIR="${HOME}/Library/Logs"
+LOG="${LOG_DIR}/GreylineHub.log"
+STDERR_LOG="${LOG_DIR}/GreylineHub.stderr.log"
 PLIST="${AGENTS}/${LABEL}.plist"
 
 xml_escape() {
@@ -106,7 +108,7 @@ job_running() {
   launchctl print "$TARGET" 2>/dev/null | grep -q "state = running"
 }
 
-mkdir -p "$AGENTS" "$(dirname "$LOG")"
+mkdir -p "$AGENTS" "$LOG_DIR"
 cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -126,9 +128,9 @@ cat > "$PLIST" <<EOF
   <key>KeepAlive</key>
   <true/>
   <key>StandardOutPath</key>
-  <string>$(xml_escape "$LOG")</string>
+  <string>$(xml_escape "$STDERR_LOG")</string>
   <key>StandardErrorPath</key>
-  <string>$(xml_escape "$LOG")</string>
+  <string>$(xml_escape "$STDERR_LOG")</string>
 </dict>
 </plist>
 EOF
@@ -190,7 +192,8 @@ for ((i = 1; i <= 40; i++)); do
   if port_answers && job_running; then
     echo "LaunchAgent is running. Shack page: http://127.0.0.1:${PORT}/"
     echo "Configuration: http://127.0.0.1:${PORT}/config/"
-    echo "Log: ${LOG}"
+    echo "Log: ${LOG} (rotates near 1 MB, 3 backups)"
+    echo "Crash output: ${STDERR_LOG}"
     exit 0
   fi
   sleep 0.5
@@ -201,10 +204,13 @@ if port_answers; then
 else
   echo "The agent was loaded, but nothing answered on port ${PORT}." >&2
 fi
-echo "Last lines of ${LOG}:" >&2
-if [ -f "$LOG" ]; then
-  tail -n 40 "$LOG" >&2 || true
-else
-  echo "(no log file yet)" >&2
-fi
+echo "Last lines of ${LOG} and ${STDERR_LOG}:" >&2
+for f in "$LOG" "$STDERR_LOG"; do
+  if [ -f "$f" ]; then
+    echo "-- $f --" >&2
+    tail -n 40 "$f" >&2 || true
+  else
+    echo "(no $f yet)" >&2
+  fi
+done
 exit 1

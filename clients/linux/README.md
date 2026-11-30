@@ -11,6 +11,49 @@ GTK 4 / WebKitGTK 6 window on the dashboard. Input closes that window. GNOME's
 own Blank Screen must be **longer** than that idle time, or turned off, or the
 black blank covers the dashboard.
 
+## Debian package
+
+Build on Ubuntu 26.04, or in CI, with `dpkg-deb` (already installed; no debhelper):
+
+```bash
+cd "$HOME/radiodash/greyline-hub"
+clients/linux/package-deb.sh
+sudo apt install ./clients/linux/deb-out/greyline-hub_*.deb
+```
+
+The package name is `greyline-hub` and the version matches `greyline_hub/__version__` (currently a file named `greyline-hub_<version>_all.deb`). It depends on `python3 (>= 3.10)` and recommends `python3-gi`, `gir1.2-gtk-4.0`, `gir1.2-webkit-6.0`, and `libglib2.0-bin`. `xprintidle` is suggested, not required.
+
+Files land in `/usr/lib/greyline-hub`, `/usr/bin/greyline-hub`, and `/usr/lib/systemd/user/`. The package enables those user units globally (`systemctl --global enable`) so the next login starts them. It does not write into a home directory. The current session still runs:
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now greyline-hub.service greyline-hub-idle.service
+```
+
+The first start creates `~/.config/greyline-hub/config.json`. Cache and the published site copy for a system install go to `~/.local/state/greyline-hub`. Removing or purging the package leaves that config in place.
+
+`install-server.sh` and `install-saver.sh` still work from a git clone. They write unit files of the same names under `~/.config/systemd/user/`, and those hide the packaged units. Switch to the `.deb` by removing the clone copies:
+
+```bash
+systemctl --user disable --now greyline-hub.service greyline-hub-idle.service
+rm -f ~/.config/systemd/user/greyline-hub.service \
+      ~/.config/systemd/user/greyline-hub-idle.service \
+      ~/.config/systemd/user/default.target.wants/greyline-hub.service \
+      ~/.config/systemd/user/graphical-session.target.wants/greyline-hub-idle.service \
+      ~/.config/autostart/greyline-hub-tray.desktop
+sudo apt install ./clients/linux/deb-out/greyline-hub_*.deb
+systemctl --user daemon-reload
+systemctl --user enable --now greyline-hub.service greyline-hub-idle.service
+```
+
+Uninstall:
+
+```bash
+sudo apt remove greyline-hub
+```
+
+`sudo apt purge greyline-hub` also removes the packaged files. It still leaves `~/.config/greyline-hub`.
+
 ## 1. Clone
 
 On `jm-sys76`, as `jmartin`:
@@ -56,14 +99,15 @@ starts it. It copies `config.example.json` to `config.json` when you do not
 already have one. The station in the example is K0JNM / EL87uu.
 
 Open `http://127.0.0.1:8754/config/` and set the callsign, grid, port, panels,
-and the Linux idle minutes. Saving stays on localhost unless you turn on LAN
-writes. A port change needs:
+and the Linux idle minutes. The shack layout’s panels (map, SDO, Kp, X-ray,
+flux, wind, sunspots, bands, DX spots) each have a show/hide toggle. Saving
+stays on localhost unless you turn on LAN writes. A port change needs:
 
 ```bash
 systemctl --user restart greyline-hub.service
 ```
 
-Logs:
+Logs go to the user journal, which journald caps (`journalctl --user --disk-usage`). Greyline Hub does not also write a file unless `logging.file` in `config.json` is an absolute path. `logging.max_bytes` (default 1048576) and `logging.backups` (default 3) apply to that file.
 
 ```bash
 journalctl --user -u greyline-hub.service -f

@@ -15,7 +15,7 @@ from greyline_hub.config import ConfigError, enabled_publish_directories, load_c
 from greyline_hub.config_api import ConfigHooks, apply_form, public_document, read_raw, save_config_file, writable_config_path
 from greyline_hub.cty import load_cty
 from greyline_hub.feeds import TelnetSpots, collect_bands, collect_dx, collect_space_weather
-from greyline_hub.paths import CTY_PATH, ROOT
+from greyline_hub.paths import CTY_PATH, ROOT, system_install, user_state_dir
 from greyline_hub.server import HubServer
 from greyline_hub.site import PublishError, Site
 from greyline_hub.layout import layout_document
@@ -54,7 +54,12 @@ def screensaver_publish_dirs() -> list[Path]:
 
 def runtime_dir(cfg: dict) -> Path:
     configured = str(cfg.get("runtime_dir") or "").strip()
-    path = Path(configured).expanduser() if configured else ROOT / "var"
+    if configured:
+        path = Path(configured).expanduser()
+    elif system_install():
+        path = user_state_dir()
+    else:
+        path = ROOT / "var"
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -192,8 +197,21 @@ class Service:
 
     def write_status(self) -> dict:
         status = build_status(self.cfg, self.cache, self.countries, datetime.now(timezone.utc))
+        files: dict[str, bytes] = {}
         try:
-            self.site.write_status(status, layout_document(self.cfg))
+            from greyline_hub.charts import chart_pngs
+
+            files.update(chart_pngs(status.get("space_weather") or {}))
+        except Exception as exc:
+            log.error("charts: %s", exc)
+        sdo = self.cache.path.parent / "sdo.jpg"
+        try:
+            if sdo.is_file():
+                files["data/sdo.jpg"] = sdo.read_bytes()
+        except OSError as exc:
+            log.error("sdo: %s", exc)
+        try:
+            self.site.write_status(status, layout_document(self.cfg), files)
         except PublishError as exc:
             log.error("%s", exc)
         return status

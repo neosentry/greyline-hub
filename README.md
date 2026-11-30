@@ -38,7 +38,9 @@ Saving is accepted from localhost only, until `config_api.lan_writes` is turned 
 
 `layout.regions` is a 12-column grid (row, column, spans). The current saver uses the preset name and the panel list. A later editor can move those regions without a new file format.
 
-Ubuntu 26.04 with GNOME on Wayland uses a systemd user service and an idle watcher. Steps are in `clients/linux/README.md`. The same `/config/` page sets the idle time and the renderer.
+Ubuntu 26.04 with GNOME on Wayland uses a systemd user service and an idle watcher. Steps are in `clients/linux/README.md`. The same `/config/` page sets the idle time, the renderer, and which dashboard panels are visible.
+
+The shack page is the 1920×1080 layout: greyline map and DX paths, a summary strip, SDO HMI, Kp, GOES X-ray, 10.7 cm flux, solar wind, sunspot number, band conditions, and the DX table. Chart PNGs are drawn with the standard library (no Pillow or matplotlib). NOAA inputs are the planetary K index, GOES 1-day X-ray, `f107_cm_flux.json`, observed SSN, and RTSW `rtsw_wind_1m.json` / `rtsw_mag_1m.json` (active spacecraft only). The SDO image is `latest_512_HMIIC.jpg`. DX table rows are `#0b1220` and `#121a28`.
 
 ## Use the web server you already have
 

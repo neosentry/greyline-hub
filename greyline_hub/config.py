@@ -17,7 +17,20 @@ from pathlib import Path
 from greyline_hub.maidenhead import GridError, format_grid, grid_to_latlon, latlon_to_grid
 from greyline_hub.paths import ROOT
 
-PANEL_IDS = ("clock", "map", "space_weather", "bands", "dx_spots")
+PANEL_IDS = (
+    "clock",
+    "map",
+    "summary",
+    "sdo",
+    "kp_chart",
+    "xray_chart",
+    "sfi_chart",
+    "wind_chart",
+    "ssn_chart",
+    "space_weather",
+    "bands",
+    "dx_spots",
+)
 _SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 
 
@@ -71,7 +84,10 @@ DEFAULTS: dict = {
             "main",
             "Shack",
             "",
-            ["clock", "map", "space_weather", "bands", "dx_spots"],
+            [
+                "clock", "map", "summary", "sdo", "kp_chart", "xray_chart", "sfi_chart",
+                "wind_chart", "ssn_chart", "bands", "dx_spots",
+            ],
         ),
         _page(
             "map",

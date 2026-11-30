@@ -192,8 +192,21 @@ class Service:
 
     def write_status(self) -> dict:
         status = build_status(self.cfg, self.cache, self.countries, datetime.now(timezone.utc))
+        files: dict[str, bytes] = {}
         try:
-            self.site.write_status(status, layout_document(self.cfg))
+            from greyline_hub.charts import chart_pngs
+
+            files.update(chart_pngs(status.get("space_weather") or {}))
+        except Exception as exc:
+            log.error("charts: %s", exc)
+        sdo = self.cache.path.parent / "sdo.jpg"
+        try:
+            if sdo.is_file():
+                files["data/sdo.jpg"] = sdo.read_bytes()
+        except OSError as exc:
+            log.error("sdo: %s", exc)
+        try:
+            self.site.write_status(status, layout_document(self.cfg), files)
         except PublishError as exc:
             log.error("%s", exc)
         return status

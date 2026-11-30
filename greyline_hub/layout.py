@@ -7,18 +7,40 @@ without inventing a second schema: same ids, same rows and columns.
 
 from __future__ import annotations
 
-PANEL_IDS = ("clock", "map", "space_weather", "bands", "dx_spots")
+PANEL_IDS = (
+    "clock",
+    "map",
+    "summary",
+    "sdo",
+    "kp_chart",
+    "xray_chart",
+    "sfi_chart",
+    "wind_chart",
+    "ssn_chart",
+    "space_weather",
+    "bands",
+    "dx_spots",
+)
 
 PRESETS: dict[str, dict] = {
     "shack": {
-        "panels": ["clock", "map", "space_weather", "bands", "dx_spots"],
-        "dx_rows": 10,
+        "panels": [
+            "clock", "map", "summary", "sdo", "kp_chart", "xray_chart", "sfi_chart",
+            "wind_chart", "ssn_chart", "bands", "dx_spots",
+        ],
+        "dx_rows": 12,
         "regions": [
             {"id": "header", "panel": "clock", "row": 0, "col": 0, "rows": 1, "cols": 12},
             {"id": "map", "panel": "map", "row": 1, "col": 0, "rows": 6, "cols": 8},
-            {"id": "weather", "panel": "space_weather", "row": 1, "col": 8, "rows": 3, "cols": 4},
-            {"id": "bands", "panel": "bands", "row": 4, "col": 8, "rows": 3, "cols": 4},
-            {"id": "spots", "panel": "dx_spots", "row": 7, "col": 0, "rows": 3, "cols": 12},
+            {"id": "summary", "panel": "summary", "row": 6, "col": 0, "rows": 1, "cols": 8},
+            {"id": "sdo", "panel": "sdo", "row": 1, "col": 8, "rows": 3, "cols": 2},
+            {"id": "kp", "panel": "kp_chart", "row": 1, "col": 10, "rows": 3, "cols": 2},
+            {"id": "xray", "panel": "xray_chart", "row": 4, "col": 8, "rows": 3, "cols": 2},
+            {"id": "sfi", "panel": "sfi_chart", "row": 4, "col": 10, "rows": 3, "cols": 2},
+            {"id": "wind", "panel": "wind_chart", "row": 7, "col": 0, "rows": 4, "cols": 4},
+            {"id": "ssn", "panel": "ssn_chart", "row": 7, "col": 4, "rows": 4, "cols": 3},
+            {"id": "bands", "panel": "bands", "row": 7, "col": 7, "rows": 4, "cols": 2},
+            {"id": "spots", "panel": "dx_spots", "row": 7, "col": 9, "rows": 4, "cols": 3},
         ],
     },
     "map-heavy": {

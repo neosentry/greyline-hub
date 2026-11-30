@@ -9,9 +9,10 @@ import Darwin
 /// weather, bands, and spots with Core Graphics.
 
 final class NativeDashboard {
-    var version = "0.1.8 (9)"
+    var version = "0.2.0 (10)"
     private var mapOnly = false
     private var preset = "shack"
+    private var chartImages: [String: NSImage] = [:]
     private var data = DashboardData.fallback
     private var land: LandMap?
     private var siteNote = "Looking for ~/Library/Screen Savers/GreylineHub-site"
@@ -75,7 +76,7 @@ final class NativeDashboard {
         if shifted.height < 260 || shifted.width < 520 {
             drawCompact(shifted)
         } else {
-            drawFull(shifted)
+            drawBoard(shifted)
         }
         context.restoreGraphicsState()
     }
@@ -145,6 +146,76 @@ final class NativeDashboard {
         let call = data.callsign
         SaverLog.write("native: status \(call) \(data.grid) spots=\(data.spots.count) bands=\(data.bands.count)")
         siteNote = "\(call) · \(url.deletingLastPathComponent().lastPathComponent)"
+        loadCharts(root)
+    }
+
+    private func loadCharts(_ root: URL) {
+        for name in ["kp", "xray", "sfi", "ssn", "wind"] {
+            let url = root.appendingPathComponent("data/charts/\(name).png")
+            if let image = NSImage(contentsOf: url) {
+                chartImages[name] = image
+            }
+        }
+        let sdo = root.appendingPathComponent("data/sdo.jpg")
+        if let image = NSImage(contentsOf: sdo) {
+            chartImages["sdo"] = image
+        }
+    }
+
+    private func mock(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ canvas: NSRect) -> NSRect {
+        let sx = canvas.width / 1920
+        let sy = canvas.height / 1080
+        return NSRect(x: canvas.minX + x * sx, y: canvas.maxY - (y + h) * sy, width: max(1, w * sx), height: max(1, h * sy))
+    }
+
+    private func drawChart(_ name: String, _ rect: NSRect, round: Bool) {
+        panel(rect)
+        guard let image = chartImages[name] else { return }
+        if round {
+            NSGraphicsContext.current?.saveGraphicsState()
+            let disk = rect.insetBy(dx: rect.width * 0.12, dy: rect.height * 0.12)
+            NSBezierPath(ovalIn: disk).addClip()
+            image.draw(in: disk, from: .zero, operation: .sourceOver, fraction: 1)
+            NSGraphicsContext.current?.restoreGraphicsState()
+        } else {
+            image.draw(in: rect.insetBy(dx: 3, dy: 3), from: .zero, operation: .sourceOver, fraction: 1)
+        }
+    }
+
+    /// 1920×1080 shack layout from the approved mockup. Chart bitmaps come from the server.
+    private func drawBoard(_ rect: NSRect) {
+        let header = mock(16, 0, 1888, 74, rect)
+        drawHeader(header)
+        if shows("map") {
+            drawMap(mock(16, 84, 1174, 587, rect))
+        }
+        if shows("summary") || shows("space_weather") {
+            let strip = mock(16, 681, 1174, 70, rect)
+            let labels = ["Kp", "X-ray", "SFI", "SSN", "Wind", "Dens", "Bz"]
+            let values = [data.weather.kp, data.weather.xray, data.weather.sfi, data.weather.ssn, data.weather.wind, data.weather.density, data.weather.bz]
+            let cellW = strip.width / CGFloat(labels.count)
+            for index in 0..<labels.count {
+                let cell = NSRect(x: strip.minX + CGFloat(index) * cellW, y: strip.minY, width: cellW - 6, height: strip.height)
+                panel(cell)
+                drawText(labels[index], NSRect(x: cell.minX + 8, y: cell.maxY - 18, width: cell.width - 10, height: 14), font: Palette.font(11, .medium), color: Palette.dim)
+                drawText(values[index], NSRect(x: cell.minX + 8, y: cell.minY + 6, width: cell.width - 10, height: 28), font: Palette.mono(20), color: Palette.ink)
+            }
+        }
+        if shows("sdo") || shows("space_weather") { drawChart("sdo", mock(1200, 84, 344, 328, rect), round: true) }
+        if shows("kp_chart") || shows("space_weather") { drawChart("kp", mock(1554, 84, 350, 328, rect), round: false) }
+        if shows("xray_chart") || shows("space_weather") { drawChart("xray", mock(1200, 422, 344, 329, rect), round: false) }
+        if shows("sfi_chart") || shows("space_weather") { drawChart("sfi", mock(1554, 422, 350, 329, rect), round: false) }
+        if shows("wind_chart") || shows("space_weather") { drawChart("wind", mock(16, 762, 470, 278, rect), round: false) }
+        if shows("ssn_chart") || shows("space_weather") { drawChart("ssn", mock(496, 762, 350, 278, rect), round: false) }
+        if shows("bands") { drawBands(mock(856, 762, 268, 278, rect)) }
+        if shows("dx_spots") { drawSpots(mock(1134, 762, 770, 278, rect)) }
+        drawFooter(mock(16, 1056, 1888, 24, rect))
+    }
+
+    private func shows(_ id: String) -> Bool {
+        if data.panels.contains(id) { return true }
+        let charts = ["summary", "sdo", "kp_chart", "xray_chart", "sfi_chart", "wind_chart", "ssn_chart"]
+        return charts.contains(id) && data.panels.contains("space_weather")
     }
 
     /// layout.json is the configuration app's view of panels, preset, and filters.
@@ -341,6 +412,13 @@ final class NativeDashboard {
         for (index, spot) in items.enumerated() {
             let y = yHead - rowH * CGFloat(index + 1) - 4
             if y < rect.minY { break }
+            let stripe = NSRect(x: rect.minX + 4, y: y - 1, width: rect.width - 8, height: rowH)
+            if index % 2 == 0 {
+                NSColor(srgbRed: 11.0 / 255, green: 18.0 / 255, blue: 32.0 / 255, alpha: 1).setFill()
+            } else {
+                NSColor(srgbRed: 18.0 / 255, green: 26.0 / 255, blue: 40.0 / 255, alpha: 1).setFill()
+            }
+            stripe.fill()
             let values = [spot.time, spot.mhz, spot.band, spot.dx, spot.mode, spot.spotter, spot.country, spot.note]
             var colX = rect.minX + 10
             for (col, value) in values.enumerated() {
@@ -780,6 +858,7 @@ private struct WeatherBox {
     var a = "–"
     var xray = "–"
     var wind = "–"
+    var density = "–"
     var bz = "–"
     var scales = "–"
     var note = ""
@@ -898,6 +977,7 @@ private extension WeatherBox {
         a = field(json["a"], digits: 0)
         xray = field(json["xray"], digits: nil)
         wind = field(json["solar_wind"], digits: 0)
+        density = field(json["density"], digits: 1)
         bz = field(json["bz"], digits: 1)
         let scales = json["scales"] as? [String: Any] ?? [:]
         let r = short(scales["R"])

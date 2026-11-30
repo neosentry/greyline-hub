@@ -56,8 +56,9 @@ starts it. It copies `config.example.json` to `config.json` when you do not
 already have one. The station in the example is K0JNM / EL87uu.
 
 Open `http://127.0.0.1:8754/config/` and set the callsign, grid, port, panels,
-and the Linux idle minutes. Saving stays on localhost unless you turn on LAN
-writes. A port change needs:
+and the Linux idle minutes. The shack layout’s panels (map, SDO, Kp, X-ray,
+flux, wind, sunspots, bands, DX spots) each have a show/hide toggle. Saving
+stays on localhost unless you turn on LAN writes. A port change needs:
 
 ```bash
 systemctl --user restart greyline-hub.service

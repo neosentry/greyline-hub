@@ -62,7 +62,7 @@ blank.
 
 Open System Settings → Wallpaper → Screen Saver (on macOS 26 and 27 the
 screen saver list lives inside Wallpaper) and choose Greyline Hub. This build
-is version 0.1.8 (bundle version 9). The footer on screen says `Greyline Hub 0.1.8 (9) · native`. `./build.sh` needs Xcode or the Command
+is version 0.2.0 (bundle version 10). The footer on screen says `Greyline Hub 0.2.0 (10) · native`. `./build.sh` needs Xcode or the Command
 Line Tools. The deployment target is macOS 14, so the same binary runs on
 Sonoma and later.
 
@@ -106,7 +106,7 @@ the current time. The published JSON supplies the station, space weather
 If that file is missing, the clocks, the Florida station, and the greyline
 still draw, and the footer says the site was not found.
 
-The footer should read `Greyline Hub 0.1.8 (9) · native`. If it does not, the
+The footer should read `Greyline Hub 0.2.0 (10) · native`. If it does not, the
 running host is still an older bundle. Check `/Library/Screen Savers` as well
 as your home folder: macOS loads the system-wide saver first. `legacyScreenSaver`
 keeps the previous binary mapped until that process exits. Quit System Settings

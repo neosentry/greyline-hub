@@ -30,13 +30,15 @@ from greyline_hub.spots import (
 
 log = logging.getLogger("greyline")
 
-URL_SFI = "https://services.swpc.noaa.gov/products/summary/10cm-flux.json"
+URL_SFI = "https://services.swpc.noaa.gov/json/f107_cm_flux.json"
 URL_KP = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json"
-URL_XRAY = "https://services.swpc.noaa.gov/json/goes/primary/xrays-6-hour.json"
-URL_WIND = "https://services.swpc.noaa.gov/products/summary/solar-wind-speed.json"
-URL_MAG = "https://services.swpc.noaa.gov/products/summary/solar-wind-mag-field.json"
+URL_XRAY = "https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json"
+URL_WIND = "https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json"
+URL_MAG = "https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json"
 URL_SCALES = "https://services.swpc.noaa.gov/products/noaa-scales.json"
+URL_SSN = "https://services.swpc.noaa.gov/json/solar-cycle/swpc_observed_ssn.json"
 URL_EISN = "https://www.sidc.be/SILSO/DATA/EISN/EISN_current.txt"
+URL_SDO = "https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_HMIIC.jpg"
 URL_HAMQSL = (
     "https://www.hamqsl.com/solarxml.php",
     "http://www.hamqsl.com/solarxml.php",
@@ -68,12 +70,46 @@ def _stamp(value: str | None) -> str | None:
     return text + "Z"
 
 
+def _thin(rows: list, limit: int) -> list:
+    if len(rows) <= limit:
+        return rows
+    step = len(rows) / limit
+    return [rows[min(len(rows) - 1, int(index * step))] for index in range(limit)]
+
+
+def _active(rows: list) -> list:
+    if any(isinstance(row, dict) and "active" in row for row in rows):
+        return [row for row in rows if isinstance(row, dict) and row.get("active")]
+    return [row for row in rows if isinstance(row, dict)]
+
+
 def parse_sfi(raw: bytes | str) -> dict | None:
     data = _loads(raw)
-    row = data[-1] if isinstance(data, list) and data else data
-    if not isinstance(row, dict) or row.get("flux") is None:
+    rows = data if isinstance(data, list) else [data]
+    rows = [row for row in rows if isinstance(row, dict) and row.get("flux") is not None]
+    if not rows:
         return None
-    return {"value": float(row["flux"]), "at": _stamp(str(row.get("time_tag") or "")), "source": "NOAA SWPC 10.7 cm"}
+    if any(row.get("reporting_schedule") for row in rows):
+        by_day: dict[str, list] = {}
+        for row in rows:
+            day = str(row.get("time_tag") or "")[:10]
+            by_day.setdefault(day, []).append(row)
+        order = {"Afternoon": 0, "Noon": 1, "Morning": 2}
+        chosen = []
+        for day in sorted(by_day):
+            ranked = sorted(by_day[day], key=lambda row: order.get(row.get("reporting_schedule") or "", 9))
+            chosen.append(ranked[0])
+        rows = chosen[-30:]
+    else:
+        rows = rows[-30:]
+    series = [{"t": _stamp(str(row.get("time_tag") or "")), "v": round(float(row["flux"]), 1)} for row in rows]
+    last = rows[-1]
+    return {
+        "value": float(last["flux"]),
+        "at": _stamp(str(last.get("time_tag") or "")),
+        "source": "NOAA SWPC 10.7 cm",
+        "series": series,
+    }
 
 
 def parse_kp(raw: bytes | str) -> dict | None:
@@ -96,11 +132,30 @@ def parse_kp(raw: bytes | str) -> dict | None:
         return None
     if kp is None:
         return None
+    series = []
+    body = data
+    if body and isinstance(body[0], list):
+        if body and isinstance(body[0], list) and body[0] and str(body[0][0]) == "time_tag":
+            body = body[1:]
+        for item in body:
+            if isinstance(item, list) and len(item) >= 2:
+                try:
+                    series.append({"t": _stamp(str(item[0])), "v": round(float(item[1]), 2)})
+                except (TypeError, ValueError):
+                    continue
+    else:
+        for item in data:
+            if isinstance(item, dict) and item.get("Kp", item.get("kp")) is not None:
+                try:
+                    series.append({"t": _stamp(str(item.get("time_tag") or "")), "v": round(float(item.get("Kp", item.get("kp"))), 2)})
+                except (TypeError, ValueError):
+                    continue
     return {
         "kp": float(kp),
         "ap": None if ap is None else float(ap),
         "at": _stamp(str(when or "")),
         "source": "NOAA SWPC",
+        "series": series[-24:],
     }
 
 
@@ -116,39 +171,103 @@ def parse_xray(raw: bytes | str) -> dict | None:
     if not chosen:
         return None
     flux = float(chosen["flux"])
+    points = []
+    for row in data:
+        if isinstance(row, dict) and row.get("energy") == "0.1-0.8nm" and row.get("flux") is not None:
+            try:
+                points.append({"t": _stamp(str(row.get("time_tag") or "")), "v": float(row["flux"])})
+            except (TypeError, ValueError):
+                continue
     return {
         "value": xray_class(flux),
         "flux": flux,
         "at": _stamp(str(chosen.get("time_tag") or "")),
         "source": "NOAA SWPC GOES 0.1-0.8 nm",
+        "series": _thin(points, 160),
     }
 
 
 def parse_wind(raw: bytes | str) -> dict | None:
     data = _loads(raw)
-    row = data[-1] if isinstance(data, list) and data else data
-    if not isinstance(row, dict) or row.get("proton_speed") is None:
+    rows = _active(data if isinstance(data, list) else [data])
+    rows = [row for row in rows if row.get("proton_speed") is not None]
+    if not rows:
         return None
+    rows.sort(key=lambda row: str(row.get("time_tag") or ""))
+    series = []
+    for row in _thin(rows, 180):
+        try:
+            series.append(
+                {
+                    "t": _stamp(str(row.get("time_tag") or "")),
+                    "speed": round(float(row["proton_speed"]), 1),
+                    "density": None if row.get("proton_density") is None else round(float(row["proton_density"]), 2),
+                }
+            )
+        except (TypeError, ValueError):
+            continue
+    last = rows[-1]
+    source = str(last.get("source") or "NOAA SWPC RTSW")
     return {
-        "value": float(row["proton_speed"]),
-        "at": _stamp(str(row.get("time_tag") or "")),
-        "source": "NOAA SWPC",
+        "value": float(last["proton_speed"]),
+        "density": None if last.get("proton_density") is None else float(last["proton_density"]),
+        "at": _stamp(str(last.get("time_tag") or "")),
+        "source": source,
+        "series": series,
     }
 
 
 def parse_mag(raw: bytes | str) -> dict | None:
     data = _loads(raw)
-    row = data[-1] if isinstance(data, list) and data else data
-    if not isinstance(row, dict):
+    rows = _active(data if isinstance(data, list) else [data])
+    rows = [row for row in rows if row.get("bz_gsm") is not None or row.get("bt") is not None]
+    if not rows:
         return None
-    if row.get("bz_gsm") is None and row.get("bt") is None:
-        return None
+    rows.sort(key=lambda row: str(row.get("time_tag") or ""))
+    series = []
+    for row in _thin(rows, 180):
+        try:
+            series.append(
+                {
+                    "t": _stamp(str(row.get("time_tag") or "")),
+                    "bz": None if row.get("bz_gsm") is None else round(float(row["bz_gsm"]), 2),
+                    "bt": None if row.get("bt") is None else round(float(row["bt"]), 2),
+                }
+            )
+        except (TypeError, ValueError):
+            continue
+    last = rows[-1]
     return {
-        "bz": None if row.get("bz_gsm") is None else float(row["bz_gsm"]),
-        "bt": None if row.get("bt") is None else float(row["bt"]),
-        "at": _stamp(str(row.get("time_tag") or "")),
-        "source": "NOAA SWPC",
+        "bz": None if last.get("bz_gsm") is None else float(last["bz_gsm"]),
+        "bt": None if last.get("bt") is None else float(last["bt"]),
+        "at": _stamp(str(last.get("time_tag") or "")),
+        "source": str(last.get("source") or "NOAA SWPC RTSW"),
+        "series": series,
     }
+
+
+def parse_ssn(raw: bytes | str) -> dict | None:
+    text = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else raw
+    stripped = text.lstrip()
+    if not stripped.startswith("[") and not stripped.startswith("{"):
+        parsed = parse_eisn(raw)
+        if not parsed:
+            return None
+        parsed["series"] = [{"t": parsed["at"], "v": parsed["value"]}]
+        return parsed
+    data = _loads(raw)
+    rows = data if isinstance(data, list) else []
+    points = []
+    for row in rows:
+        if isinstance(row, dict) and row.get("swpc_ssn") is not None:
+            try:
+                points.append({"t": _stamp(str(row.get("Obsdate") or row.get("time_tag") or "")), "v": round(float(row["swpc_ssn"]), 1)})
+            except (TypeError, ValueError):
+                continue
+    if not points:
+        return None
+    points = points[-30:]
+    return {"value": points[-1]["v"], "at": points[-1]["t"], "source": "NOAA SWPC observed SSN", "series": points}
 
 
 def parse_scales(raw: bytes | str) -> dict | None:
@@ -329,7 +448,7 @@ def collect_space_weather(cache: FeedCache, timeout: float) -> None:
         "sw_wind": (URL_WIND, parse_wind),
         "sw_mag": (URL_MAG, parse_mag),
         "sw_scales": (URL_SCALES, parse_scales),
-        "sw_ssn": (URL_EISN, parse_eisn),
+        "sw_ssn": (URL_SSN, parse_ssn),
     }
 
     def one(item) -> None:
@@ -338,6 +457,20 @@ def collect_space_weather(cache: FeedCache, timeout: float) -> None:
 
     with ThreadPoolExecutor(max_workers=7) as pool:
         list(pool.map(one, jobs.items()))
+    _store(
+        cache,
+        "sw_sdo",
+        lambda: _save_sdo(cache, http_get(URL_SDO, timeout)),
+    )
+
+
+def _save_sdo(cache: FeedCache, data: bytes) -> dict | None:
+    if not data.startswith(b"\xff\xd8"):
+        return None
+    dest = cache.path.parent / "sdo.jpg"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(data)
+    return {"bytes": len(data), "source": "SDO HMI continuum"}
 
 
 def collect_bands(cache: FeedCache, timeout: float) -> None:

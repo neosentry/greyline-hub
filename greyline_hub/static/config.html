@@ -124,15 +124,21 @@
 <script>
 const PANELS = [
   ["clock", "Clocks"],
-  ["map", "Map"],
-  ["space_weather", "Space weather"],
+  ["map", "Greyline map"],
+  ["summary", "Summary strip"],
+  ["sdo", "SDO image"],
+  ["kp_chart", "Planetary Kp"],
+  ["xray_chart", "GOES X-ray"],
+  ["sfi_chart", "Solar flux"],
+  ["wind_chart", "Solar wind"],
+  ["ssn_chart", "Sunspot number"],
   ["bands", "Band conditions"],
   ["dx_spots", "DX spots"],
 ];
 const PRESET_PANELS = {
-  shack: ["clock", "map", "space_weather", "bands", "dx_spots"],
+  shack: ["clock", "map", "summary", "sdo", "kp_chart", "xray_chart", "sfi_chart", "wind_chart", "ssn_chart", "bands", "dx_spots"],
   "map-heavy": ["clock", "map", "dx_spots"],
-  "spots-heavy": ["clock", "map", "space_weather", "dx_spots"],
+  "spots-heavy": ["clock", "map", "summary", "dx_spots"],
 };
 const PRESET_COUNT = { shack: 10, "map-heavy": 4, "spots-heavy": 18 };
 let catalog = { bands: [], modes: [] };

@@ -62,7 +62,7 @@ blank.
 
 Open System Settings → Wallpaper → Screen Saver (on macOS 26 and 27 the
 screen saver list lives inside Wallpaper) and choose Greyline Hub. This build
-is version 0.2.0 (bundle version 11). The footer on screen says `Greyline Hub 0.2.0 (11) · native`. `./build.sh` needs Xcode or the Command
+is version 0.2.0 (bundle version 12). The footer on screen says `Greyline Hub 0.2.0 (12) · native`. `./build.sh` needs Xcode or the Command
 Line Tools. The deployment target is macOS 14, so the same binary runs on
 Sonoma and later.
 
@@ -107,7 +107,7 @@ the current time. The published JSON supplies the station, space weather
 If that file is missing, the clocks, the Florida station, and the greyline
 still draw, and the footer says the site was not found.
 
-The footer should read `Greyline Hub 0.2.0 (11) · native`. If it does not, the
+The footer should read `Greyline Hub 0.2.0 (12) · native`. If it does not, the
 running host is still an older bundle. Check `/Library/Screen Savers` as well
 as your home folder: macOS loads the system-wide saver first. `legacyScreenSaver`
 keeps the previous binary mapped until that process exits. Quit System Settings
@@ -194,8 +194,14 @@ back to `launchctl load -w`. It prints success only after
 ```
 
 Point the secondary URL at `http://127.0.0.1:8754/` (the shack page) and you
-can turn off "Start the local Python server". The agent log is
-`~/Library/Logs/GreylineHub.log`.
+can turn off "Start the local Python server". The server writes
+`~/Library/Logs/GreylineHub.log` and rotates it near 1 MB, keeping
+`GreylineHub.log.1` through `.3`. Change that with `logging.file`,
+`logging.max_bytes`, and `logging.backups` in `config.json`. LaunchAgent
+crash output is the separate `~/Library/Logs/GreylineHub.stderr.log`, trimmed
+near 1 MB when the server starts. Saver logs (`GreylineHub-saver.log` under
+`~/Library/Logs`, the screen-saver container, and `/tmp`) rotate near 256 KB
+and keep one `.1` file. The GL menu's Open Log still opens `GreylineHub.log`.
 
 `Info.plist` allows plain `http://` loads. The host process may still apply
 its own network policy; a failure of that kind is written to the saver log

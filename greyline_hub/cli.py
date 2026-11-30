@@ -75,6 +75,11 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigError as exc:
         print(f"greyline-hub: {exc}", file=sys.stderr)
         return 2
+    from greyline_hub.logsetup import configure_logging
+
+    log_path = configure_logging(cfg)
+    if log_path is not None:
+        logging.getLogger("greyline").info("log file %s", log_path)
     if used_example and not args.check:
         logging.getLogger("greyline").warning(
             "using %s — copy it to config.json to keep local edits",

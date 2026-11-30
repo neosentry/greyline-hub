@@ -42,6 +42,8 @@ Ubuntu 26.04 with GNOME on Wayland uses a systemd user service and an idle watch
 
 The shack page is the 1920×1080 layout: greyline map and DX paths, a summary strip, SDO HMI, Kp, GOES X-ray, 10.7 cm flux, solar wind, sunspot number, band conditions, and the DX table. Chart PNGs are drawn with the standard library (no Pillow or matplotlib). NOAA inputs are the planetary K index, GOES 1-day X-ray, `f107_cm_flux.json`, observed SSN, and RTSW `rtsw_wind_1m.json` / `rtsw_mag_1m.json` (active spacecraft only). The SDO image is `latest_512_HMIIC.jpg`. DX table rows are `#0b1220` and `#121a28`.
 
+On macOS the server log is `~/Library/Logs/GreylineHub.log` (about 1 MB, three backups). On Linux the same lines go to the user journal unless `logging.file` is an absolute path. `logging.max_bytes` and `logging.backups` set the rotation. `"file": "none"` skips the file even on macOS.
+
 ## Use the web server you already have
 
 You do not have to give Greyline Hub a port. It can write the pages into a folder and let nginx, Caddy, Apache, or lighttpd serve them.

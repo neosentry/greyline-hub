@@ -98,6 +98,7 @@ enum SaverLog {
         NSLog("%@", "greyline \(line)")
         queue.async {
             let url = resolvedURL()
+            rotateIfNeeded(url)
             let payload = Data(("greyline \(line)\n").utf8)
             if FileManager.default.fileExists(atPath: url.path),
                let handle = try? FileHandle(forWritingTo: url) {
@@ -108,6 +109,19 @@ enum SaverLog {
                 try? payload.write(to: url)
             }
         }
+    }
+
+    /// Keep each saver log near 256 KB. The previous file becomes `.1`.
+    private static func rotateIfNeeded(_ url: URL) {
+        let limit = 256 * 1024
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+              let size = attrs[.size] as? NSNumber,
+              size.intValue >= limit else {
+            return
+        }
+        let rotated = URL(fileURLWithPath: url.path + ".1")
+        try? FileManager.default.removeItem(at: rotated)
+        try? FileManager.default.moveItem(at: url, to: rotated)
     }
 
     private static func resolvedURL() -> URL {

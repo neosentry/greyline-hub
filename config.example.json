@@ -102,5 +102,13 @@
     "display": "",
     "renderer": "auto",
     "page": "/"
+  },
+
+  // Empty file means ~/Library/Logs/GreylineHub.log on macOS and journald on Linux.
+  // Set file to an absolute path to force a file, or "none" to skip the file on macOS.
+  "logging": {
+    "file": "",
+    "max_bytes": 1048576,
+    "backups": 3
   }
 }

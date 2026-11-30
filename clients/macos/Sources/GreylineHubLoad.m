@@ -2,13 +2,30 @@
 #import <os/log.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/stat.h>
 #include <time.h>
 
 // Runs when dyld maps this bundle, before any Swift initializer. If this line
 // never appears, legacyScreenSaver did not load the binary (architecture,
 // signature, or a missing Swift library).
 
+enum { GREYLINE_LOG_MAX = 256 * 1024 };
+
+static void greyline_rotate_if_needed(const char *path) {
+    struct stat st;
+    char rotated[1200];
+    if (stat(path, &st) != 0 || st.st_size < GREYLINE_LOG_MAX) {
+        return;
+    }
+    if (snprintf(rotated, sizeof(rotated), "%s.1", path) >= (int)sizeof(rotated)) {
+        return;
+    }
+    /* rename replaces an existing .1 */
+    rename(path, rotated);
+}
+
 static void greyline_append(const char *path, const char *message) {
+    greyline_rotate_if_needed(path);
     FILE *file = fopen(path, "a");
     if (!file) {
         return;

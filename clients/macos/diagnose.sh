@@ -108,6 +108,33 @@ else
   echo "log(1) is not available"
 fi
 
+section "log sizes"
+log_size() {
+  if [ -f "$1" ]; then
+    wc -c < "$1" | awk -v path="$1" '{print $1, path}'
+  else
+    echo "missing $1"
+  fi
+}
+for f in \
+  "${HOME}/Library/Logs/GreylineHub.log" \
+  "${HOME}/Library/Logs/GreylineHub.log.1" \
+  "${HOME}/Library/Logs/GreylineHub.log.2" \
+  "${HOME}/Library/Logs/GreylineHub.log.3" \
+  "${HOME}/Library/Logs/GreylineHub.stderr.log" \
+  "${HOME}/Library/Logs/GreylineHub-saver.log" \
+  "${HOME}/Library/Logs/GreylineHub-saver.log.1" \
+  "${HOME}/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Logs/GreylineHub-saver.log" \
+  "${HOME}/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/Library/Logs/GreylineHub-saver.log.1" \
+  /tmp/GreylineHub-saver.log \
+  /tmp/GreylineHub-saver.log.1
+do
+  log_size "$f"
+done
+echo "Server log rotates near 1 MB and keeps 3 backups (logging.max_bytes, logging.backups, logging.file)."
+echo "Saver logs rotate near 256 KB and keep one previous file named .1."
+echo "LaunchAgent crash output is GreylineHub.stderr.log and is trimmed near 1 MB at startup."
+
 section "saver log files"
 for f in \
   "${HOME}/Library/Logs/GreylineHub-saver.log" \

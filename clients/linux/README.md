@@ -64,7 +64,7 @@ stays on localhost unless you turn on LAN writes. A port change needs:
 systemctl --user restart greyline-hub.service
 ```
 
-Logs:
+Logs go to the user journal, which journald caps (`journalctl --user --disk-usage`). Greyline Hub does not also write a file unless `logging.file` in `config.json` is an absolute path. `logging.max_bytes` (default 1048576) and `logging.backups` (default 3) apply to that file.
 
 ```bash
 journalctl --user -u greyline-hub.service -f

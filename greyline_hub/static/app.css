@@ -517,7 +517,40 @@ body.directory {
   margin: 0;
 }
 .chart img { width: 100%; height: 100%; object-fit: fill; display: block; background: #0b1220; }
-#sdo { object-fit: cover; border-radius: 50%; width: 86%; height: 86%; margin: 7% auto; }
+.sdo-card { display: flex; flex-direction: column; align-items: stretch; }
+.sdo-card .chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 12px 0;
+  flex: 0 0 auto;
+}
+.sdo-card .chart-title {
+  color: #9fd3ff;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.sdo-card .chart-value {
+  color: #8b9bb0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#sdo {
+  object-fit: cover;
+  border-radius: 50%;
+  width: auto;
+  height: auto;
+  max-width: 78%;
+  max-height: calc(100% - 36px);
+  aspect-ratio: 1;
+  margin: 6px auto 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
 #bands, #dx { padding: 8px 10px; overflow: auto; }
 #dx table { width: 100%; border-collapse: collapse; background: #0b1220; }
 #dx th, #dx td {

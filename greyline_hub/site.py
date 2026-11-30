@@ -68,7 +68,7 @@ def render_dashboard(page: dict, depth: int) -> str:
       <section id="summary" data-panel="summary"></section>
     </div>
     <div id="quad">
-      <figure class="chart" data-panel="sdo"><img id="sdo" alt="SDO HMI"></figure>
+      <figure class="chart sdo-card" data-panel="sdo"><div class="chart-head"><span class="chart-title">SDO HMI CONTINUUM</span><span class="chart-value" id="sdo-caption"></span></div><img id="sdo" alt="SDO HMI continuum"></figure>
       <figure class="chart" data-panel="kp_chart"><img id="chart-kp" alt="Kp"></figure>
       <figure class="chart" data-panel="xray_chart"><img id="chart-xray" alt="X-ray"></figure>
       <figure class="chart" data-panel="sfi_chart"><img id="chart-sfi" alt="Solar flux"></figure>

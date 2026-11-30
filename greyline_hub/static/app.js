@@ -242,6 +242,11 @@ function renderCharts() {
     const next = assetURL(path);
     if (img.getAttribute("src") !== next) img.setAttribute("src", next);
   });
+  const caption = document.getElementById("sdo-caption");
+  if (caption) {
+    const at = status && status.space_weather && status.space_weather.sdo_at;
+    caption.textContent = at && String(at).length >= 16 ? "live  " + String(at).slice(11, 16) + " UTC" : "";
+  }
 }
 
 function renderHeader(page, panels) {

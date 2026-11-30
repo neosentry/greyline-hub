@@ -80,6 +80,7 @@ def build_status(cfg: dict, cache: FeedCache, countries: CountryFile | None, now
     mag_slot = _slot(cache, "sw_mag")
     scales_slot = _slot(cache, "sw_scales")
     ham_slot = _slot(cache, "hamqsl")
+    sdo_slot = _slot(cache, "sw_sdo")
     dx_slot = _slot(cache, "dx_http")
     telnet_slot = _slot(cache, "dx_telnet")
 
@@ -244,6 +245,11 @@ def build_status(cfg: dict, cache: FeedCache, countries: CountryFile | None, now
                 "wind": "data/charts/wind.png",
                 "sdo": "data/sdo.jpg",
             },
+            "sdo_at": (
+                datetime.fromtimestamp(float(sdo_slot["fetched_at"]), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                if sdo_slot and sdo_slot.get("fetched_at")
+                else None
+            ),
             "scales": {"R": scales.get("R"), "S": scales.get("S"), "G": scales.get("G")},
             "geomag": ham.get("geomagfield"),
             "noise": ham.get("signalnoise"),

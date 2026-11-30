@@ -182,6 +182,24 @@ final class NativeDashboard {
         }
     }
 
+    /// Title stays outside the disk. The published JPEG has no caption of its own.
+    private func drawSdo(_ rect: NSRect) {
+        panel(rect)
+        let head = NSRect(x: rect.minX + 10, y: rect.maxY - 26, width: rect.width - 20, height: 18)
+        drawText("SDO HMI CONTINUUM", head, font: Palette.font(15, .semibold), color: Palette.accent)
+        if !data.weather.sdoCaption.isEmpty {
+            drawText(data.weather.sdoCaption, head, font: Palette.mono(13), color: Palette.dim, align: .right)
+        }
+        guard let image = chartImages["sdo"] else { return }
+        let body = NSRect(x: rect.minX, y: rect.minY + 6, width: rect.width, height: max(1, rect.height - 34))
+        let side = min(body.width, body.height) * 0.92
+        let disk = NSRect(x: body.midX - side / 2, y: body.midY - side / 2, width: side, height: side)
+        NSGraphicsContext.current?.saveGraphicsState()
+        NSBezierPath(ovalIn: disk).addClip()
+        image.draw(in: disk, from: .zero, operation: .sourceOver, fraction: 1)
+        NSGraphicsContext.current?.restoreGraphicsState()
+    }
+
     /// 1920×1080 shack layout from the approved mockup. Chart bitmaps come from the server.
     private func drawBoard(_ rect: NSRect) {
         let header = mock(16, 0, 1888, 74, rect)
@@ -201,7 +219,7 @@ final class NativeDashboard {
                 drawText(values[index], NSRect(x: cell.minX + 8, y: cell.minY + 6, width: cell.width - 10, height: 28), font: Palette.mono(20), color: Palette.ink)
             }
         }
-        if shows("sdo") || shows("space_weather") { drawChart("sdo", mock(1200, 84, 344, 328, rect), round: true) }
+        if shows("sdo") || shows("space_weather") { drawSdo(mock(1200, 84, 344, 328, rect)) }
         if shows("kp_chart") || shows("space_weather") { drawChart("kp", mock(1554, 84, 350, 328, rect), round: false) }
         if shows("xray_chart") || shows("space_weather") { drawChart("xray", mock(1200, 422, 344, 329, rect), round: false) }
         if shows("sfi_chart") || shows("space_weather") { drawChart("sfi", mock(1554, 422, 350, 329, rect), round: false) }
@@ -862,6 +880,7 @@ private struct WeatherBox {
     var bz = "–"
     var scales = "–"
     var note = ""
+    var sdoCaption = ""
     var stale = false
     var empty = true
 }
@@ -989,6 +1008,14 @@ private extension WeatherBox {
         if let noise = json["noise"] as? String, !noise.isEmpty { notes.append(noise) }
         if let muf = number(json["muf"]) { notes.append(String(format: "MUF %.0f MHz", muf)) }
         note = notes.joined(separator: " · ")
+        sdoCaption = liveStamp(json["sdo_at"])
+    }
+
+    private func liveStamp(_ value: Any?) -> String {
+        guard let raw = value as? String, raw.count >= 16 else { return "" }
+        let start = raw.index(raw.startIndex, offsetBy: 11)
+        let end = raw.index(start, offsetBy: 5)
+        return "live  \(raw[start..<end]) UTC"
     }
 }
 
@@ -1061,6 +1088,7 @@ private enum Palette {
     static let amber = NSColor(srgbRed: 0.894, green: 0.694, blue: 0.353, alpha: 1)
     static let amber2 = NSColor(srgbRed: 0.941, green: 0.843, blue: 0.651, alpha: 1)
     static let cyan = NSColor(srgbRed: 0.475, green: 0.816, blue: 0.769, alpha: 1)
+    static let accent = NSColor(srgbRed: 0.624, green: 0.827, blue: 1.0, alpha: 1)
     static let panel = NSColor(srgbRed: 0.055, green: 0.075, blue: 0.102, alpha: 0.94)
     static let good = NSColor(srgbRed: 0.561, green: 0.808, blue: 0.667, alpha: 1)
     static let fair = NSColor(srgbRed: 0.890, green: 0.761, blue: 0.478, alpha: 1)

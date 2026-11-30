@@ -1,8 +1,20 @@
 import json
 import unittest
 
-from greyline_hub.charts import chart_pngs, encode_png
+from greyline_hub.charts import ACCENT, MUTED, chart_pngs, decode_png, encode_png
 from greyline_hub.feeds import parse_kp, parse_mag, parse_sfi, parse_ssn, parse_wind, parse_xray
+
+
+def _near(rgb: bytes, width: int, height: int, color: tuple[int, int, int], tol: int = 36, box=None) -> int:
+    x0, y0, x1, y1 = box or (0, 0, width, height)
+    found = 0
+    for y in range(max(0, y0), min(height, y1)):
+        row = y * width * 3
+        for x in range(max(0, x0), min(width, x1)):
+            i = row + x * 3
+            if all(abs(rgb[i + channel] - color[channel]) <= tol for channel in range(3)):
+                found += 1
+    return found
 
 
 class ChartTests(unittest.TestCase):
@@ -58,3 +70,9 @@ class ChartTests(unittest.TestCase):
         self.assertTrue(pngs["data/charts/wind.png"].startswith(b"\x89PNG"))
         # The panel background is #0b1220, not white.
         self.assertNotIn(b"\xff\xff\xff\xff\xff\xff", pngs["data/charts/kp.png"][:80])
+        for name in ("kp", "xray", "sfi", "ssn", "wind"):
+            blob = pngs[f"data/charts/{name}.png"]
+            width, height, rgb = decode_png(blob)
+            self.assertGreater(width, 100)
+            self.assertGreater(_near(rgb, width, height, ACCENT, box=(0, 0, width, 32)), 30)
+            self.assertGreater(_near(rgb, width, height, MUTED, box=(0, 24, 52, height - 8)), 12)

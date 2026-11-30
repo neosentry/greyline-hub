@@ -18,7 +18,7 @@ class LoggingConfigTests(unittest.TestCase):
             self.assertIsNone(resolved_log_path(cfg))
         with mock.patch("greyline_hub.paths.sys.platform", "darwin"):
             path = resolved_log_path(cfg)
-            self.assertTrue(str(path).endswith("Library/Logs/GreylineHub.log"))
+            self.assertEqual(path, Path.home() / "Library" / "Logs" / "GreylineHub.log")
         local = r"C:\Users\radio\AppData\Local"
         with mock.patch("greyline_hub.paths.sys.platform", "win32"), mock.patch.dict(
             os.environ, {"LOCALAPPDATA": local}, clear=False
@@ -27,8 +27,9 @@ class LoggingConfigTests(unittest.TestCase):
             self.assertEqual(path, Path(local) / "GreylineHub" / "Logs" / "GreylineHub.log")
 
     def test_explicit_file_and_rejection(self):
-        cfg = prepare({"logging": {"file": "/tmp/greyline-hub.log", "max_bytes": 65536, "backups": 1}})
-        self.assertEqual(resolved_log_path(cfg), Path("/tmp/greyline-hub.log"))
+        log_path = Path(tempfile.gettempdir()) / "greyline-hub.log"
+        cfg = prepare({"logging": {"file": str(log_path), "max_bytes": 65536, "backups": 1}})
+        self.assertEqual(resolved_log_path(cfg), log_path)
         self.assertEqual(cfg["logging"]["backups"], 1)
         none = prepare({"logging": {"file": "none"}})
         self.assertIsNone(resolved_log_path(none))

@@ -360,7 +360,12 @@ def _normalize_publish(cfg: dict) -> None:
         if not directory:
             continue
         path = Path(directory).expanduser()
+        enabled_flag = bool(item.get("enabled", True))
         if not path.is_absolute():
+            # The example file names a Linux folder and ships with publishing off.
+            # On Windows that string is not an absolute path; ignore it until enabled.
+            if not enabled_flag:
+                continue
             raise ConfigError(f"publish directory must be an absolute path: {directory}")
         _reject_publish_root(path)
         key = str(path)

@@ -34,6 +34,18 @@ Set-Content -LiteralPath $pth.FullName -Value $lines -Encoding ascii
 
 Copy-Item -LiteralPath (Join-Path $repo "greyline_hub") -Destination (Join-Path $appDir "greyline_hub") -Recurse
 Copy-Item -LiteralPath (Join-Path $repo "config.example.json") -Destination (Join-Path $appDir "config.example.json")
+
+# Windows CPython has no IANA database. zoneinfo imports the tzdata package.
+$tzMeta = Invoke-RestMethod "https://pypi.org/pypi/tzdata/json"
+$tzWheel = $tzMeta.urls | Where-Object { $_.packagetype -eq "bdist_wheel" } | Select-Object -First 1
+if (-not $tzWheel) {
+    throw "Could not find a tzdata wheel on PyPI."
+}
+$tzZip = Join-Path $build "tzdata.zip"
+Invoke-WebRequest -Uri $tzWheel.url -OutFile $tzZip
+$tzUnpack = Join-Path $build "tzdata-wheel"
+Expand-Archive -LiteralPath $tzZip -DestinationPath $tzUnpack
+Copy-Item -LiteralPath (Join-Path $tzUnpack "tzdata") -Destination (Join-Path $appDir "tzdata") -Recurse
 Get-ChildItem -LiteralPath $appDir -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
 Get-ChildItem -LiteralPath $appDir -Recurse -Filter "*.pyc" | Remove-Item -Force
 

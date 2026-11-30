@@ -10,10 +10,11 @@ from greyline_hub.paths import system_install, user_config_path, user_state_dir
 
 class InstallPathTests(unittest.TestCase):
     def test_xdg_config_and_system_root(self):
-        self.assertFalse(system_install(Path("/tmp/greyline-hub")))
-        self.assertTrue(system_install(Path("/usr/lib/greyline-hub")))
-        self.assertTrue(system_install(Path("/opt/greyline-hub")))
-        with tempfile.TemporaryDirectory() as tmp:
+        with mock.patch("greyline_hub.paths.sys.platform", "linux"):
+            self.assertFalse(system_install(Path("/tmp/greyline-hub")))
+            self.assertTrue(system_install(Path("/usr/lib/greyline-hub")))
+            self.assertTrue(system_install(Path("/opt/greyline-hub")))
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("greyline_hub.paths.sys.platform", "linux"):
             env = os.environ.copy()
             os.environ["XDG_CONFIG_HOME"] = tmp
             os.environ["XDG_STATE_HOME"] = str(Path(tmp) / "state")

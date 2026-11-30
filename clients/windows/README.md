@@ -59,7 +59,7 @@ cd C:\src\greyline-hub
 powershell -ExecutionPolicy Bypass -File .\clients\windows\build.ps1 -Installer
 ```
 
-The setup program is `clients\windows\dist\GreylineHub-<version>-win64.exe`. The script downloads the official embeddable CPython 3.12.10 zip, points `python312._pth` at `..\app`, publishes a self-contained `win-x64` `GreylineHub.exe`, and copies it to `GreylineHub.scr`.
+The setup program is `clients\windows\dist\GreylineHub-<version>-win64.exe`. The script downloads the official embeddable CPython 3.12.10 zip, points `python312._pth` at `..\app`, unpacks the PyPI `tzdata` package next to the app (Windows has no IANA time zone files), publishes a self-contained `win-x64` `GreylineHub.exe`, and copies it to `GreylineHub.scr`.
 
 GitHub Actions does the same on `windows-latest` and uploads the artifact `greyline-hub-windows`.
 

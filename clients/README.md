@@ -34,6 +34,6 @@ Add or edit pages in the server config; clients do not get a new build.
 | --- | --- |
 | `macos/` | Swift screen saver, build script, LaunchAgent installer |
 | `linux/` | systemd user service, GNOME/Wayland idle screen, tray launcher |
-| later `windows/` | A small WebView2 `.scr` that follows the steps above |
+| `windows/` | Per-user installer, embedded Python, WebView2 `.scr`, tray |
 
-macOS steps are in `macos/README.md`. Ubuntu steps are in `linux/README.md`.
+macOS steps are in `macos/README.md`. Ubuntu steps are in `linux/README.md`. Windows steps are in `windows/README.md`.

@@ -8,4 +8,6 @@ var/
 clients/macos/build/
 clients/macos/dist-pkg/
 clients/linux/deb-out/
+clients/windows/build/
+clients/windows/dist/
 *.saver

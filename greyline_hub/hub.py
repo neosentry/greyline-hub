@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import signal
 import socket
 import sys
@@ -15,7 +16,7 @@ from greyline_hub.config import ConfigError, enabled_publish_directories, load_c
 from greyline_hub.config_api import ConfigHooks, apply_form, public_document, read_raw, save_config_file, writable_config_path
 from greyline_hub.cty import load_cty
 from greyline_hub.feeds import TelnetSpots, collect_bands, collect_dx, collect_space_weather
-from greyline_hub.paths import CTY_PATH, ROOT, system_install, user_state_dir
+from greyline_hub.paths import CTY_PATH, ROOT, system_install, user_state_dir, windows_local_root
 from greyline_hub.server import HubServer
 from greyline_hub.site import PublishError, Site
 from greyline_hub.layout import layout_document
@@ -277,17 +278,44 @@ class Service:
 
         signal.signal(signal.SIGTERM, _stop)
         signal.signal(signal.SIGINT, _stop)
-        worker = threading.Thread(target=self.loop, name="greyline-feeds", daemon=True)
-        worker.start()
-        if self.server:
-            thread = threading.Thread(target=self.server.serve_forever, name="greyline-http", daemon=True)
-            thread.start()
-        while not self.stop.is_set():
-            self.stop.wait(0.5)
-        if self._telnet:
-            self._telnet.stop()
-        if self.server:
-            self.server.shutdown()
+        pid_path = _claim_server_pid()
+        try:
+            worker = threading.Thread(target=self.loop, name="greyline-feeds", daemon=True)
+            worker.start()
+            if self.server:
+                thread = threading.Thread(target=self.server.serve_forever, name="greyline-http", daemon=True)
+                thread.start()
+            while not self.stop.is_set():
+                self.stop.wait(0.5)
+            if self._telnet:
+                self._telnet.stop()
+            if self.server:
+                self.server.shutdown()
+        finally:
+            _release_server_pid(pid_path)
+
+
+def _claim_server_pid() -> Path | None:
+    """Let the Windows tray restart this process without scanning every pythonw."""
+    if sys.platform != "win32":
+        return None
+    path = windows_local_root() / "server.pid"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(str(os.getpid()), encoding="ascii")
+    except OSError as exc:
+        log.error("server pid: %s", exc)
+        return None
+    return path
+
+
+def _release_server_pid(path: Path | None) -> None:
+    if path is None:
+        return
+    try:
+        path.unlink()
+    except OSError:
+        pass
 
 
 def time_now() -> float:

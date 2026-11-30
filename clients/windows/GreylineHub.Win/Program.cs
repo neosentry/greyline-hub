@@ -16,7 +16,7 @@ internal static class Program
         switch (mode.Kind)
         {
             case LaunchKind.Configure:
-                ConfigForm.ShowDialog();
+                ConfigForm.Open();
                 return;
             case LaunchKind.Preview:
                 Application.Run(new PreviewForm(mode.Parent));

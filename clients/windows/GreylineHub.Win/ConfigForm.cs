@@ -66,7 +66,7 @@ internal sealed class ConfigForm : Form
         Controls.AddRange(new Control[] { title, body, open, close });
     }
 
-    public static void ShowDialog()
+    public static void Open()
     {
         using var form = new ConfigForm();
         form.ShowDialog();
